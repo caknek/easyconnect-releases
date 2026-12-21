@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EasyConnect · Verificar documento</title>
+<link rel="icon" href="icon.png">
+<style>
+:root { --bg:#0b0f0d; --card:#121915; --line:#22302a; --text:#f2f7f4; --muted:#9fb3a9; --green:#00E89A; --on:#06140e; --bad:#ff6b6b; }
+@media (prefers-color-scheme: light) { :root { --bg:#eef3f0; --card:#ffffff; --line:#d7e2dc; --text:#0d1512; --muted:#5b6b63; } }
+* { box-sizing: border-box; }
+body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px 16px; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+.card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--line); border-radius:22px; padding:28px; box-shadow:0 30px 80px rgba(0,0,0,.25); }
+.brand { display:block; margin-bottom:18px; } .brand img { display:block; height:auto; }
+h1 { font-size:21px; margin:0 0 6px; } p { margin:0 0 14px; color:var(--muted); }
+label { display:block; font-weight:600; font-size:14px; margin:14px 0 6px; }
+input { width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--text); font-size:16px; }
+input:focus { outline:2px solid var(--green); border-color:transparent; }
+button, .btn { display:inline-flex; justify-content:center; width:100%; margin-top:18px; padding:13px 16px; border:0; border-radius:999px; background:var(--green); color:var(--on); font-weight:800; font-size:16px; cursor:pointer; text-decoration:none; }
+button:disabled { opacity:.6; cursor:default; }
+.msg { margin-top:14px; padding:12px 14px; border-radius:12px; font-size:14px; display:none; }
+.msg.err { display:block; background:rgba(255,107,107,.12); color:var(--bad); }
+.msg.ok { display:block; background:rgba(0,232,154,.12); color:var(--green); }
+.hint { font-size:13px; color:var(--muted); margin-top:6px; }
+.hide { display:none; }
+.foot { margin-top:18px; font-size:13px; color:var(--muted); text-align:center; }
+.foot a { color:var(--green); }
+</style>
+</head>
+<body>
+<main class="card">
+  <picture class="brand"><source srcset="logo-white.png" media="(prefers-color-scheme: light)"><img src="logo-black.png" alt="EasyConnect" width="176"></picture>
+  <h1>Verificar «Mi trayectoria»</h1>
+  <p>Escribe el código que aparece al pie del documento.</p>
+  <form id="f"><label for="c">Código</label><input id="c" autocomplete="off" autocapitalize="characters" placeholder="EC-TR-XXXXXXXX" maxlength="20" required><button id="g" type="submit">Verificar</button></form>
+  <div id="m" class="msg"></div>
+  <div id="r" class="hide"><h1 id="r-n" style="margin-top:18px"></h1><p id="r-h"></p><div id="r-l"></div></div>
+  <div class="foot"><a href="privacidad.html">Privacidad</a> · <a href="terminos.html">Términos</a></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function () {
+  var sb = window.supabase.createClient("https://gogpplmslgihfsvnhbkj.supabase.co", "sb_publishable_04VvY6PaqRkaI0eMNvyXCQ_JrMZiz7b", { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  var $ = function (i) { return document.getElementById(i); };
+  var line = function (a, b) { var p = document.createElement("p"); var s = document.createElement("b"); s.textContent = a + ": "; s.style.color = "var(--text)"; p.appendChild(s); p.appendChild(document.createTextNode(b)); $("r-l").appendChild(p); };
+  function go(code) {
+    $("m").className = "msg"; $("r").className = "hide"; $("r-l").textContent = ""; $("g").disabled = true;
+    sb.rpc("verify_track58", { p_code: code }).then(function (r) {
+      $("g").disabled = false;
+      if (r.error) { $("m").className = "msg err"; $("m").textContent = "No se pudo verificar. Inténtalo de nuevo en unos segundos."; return; }
+      if (!r.data) { $("m").className = "msg err"; $("m").textContent = "Ese código no existe. Revisa que esté bien escrito."; return; }
+      var d = r.data, s = d.summary || {};
+      $("m").className = "msg ok"; $("m").textContent = "Documento emitido por EasyConnect el " + new Date(d.issued).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" }) + ". Compara estos datos con el documento.";
+      $("r-n").textContent = s.name || ""; $("r-h").textContent = s.headline || "";
+      line("Identidad", s.verified ? "verificada" : "sin verificar");
+      line("Acuerdos cumplidos", (s.done || 0) + " de " + (s.all || 0));
+      line("Respaldos a tiempo", (s.ok || 0) + " de " + (s.tot || 0));
+      line("Reputación", s.nivel || "Sin historial");
+      line("Calificación", s.nota ? String(s.nota).replace(".", ",") + " (" + (s.n_notas || 0) + ")" : "sin calificaciones");
+      $("r").className = "";
+    });
+  }
+  $("f").addEventListener("submit", function (e) { e.preventDefault(); go($("c").value.trim().toUpperCase()); });
+  var q = new URLSearchParams(location.search).get("c"); if (q) { $("c").value = q; go(q.trim().toUpperCase()); }
+})();
+</script>
+</body>
+</html>
